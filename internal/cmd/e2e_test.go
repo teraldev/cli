@@ -32,6 +32,8 @@ type fakeAPI struct {
 	deployBody  map[string]any
 	vars        map[string]string
 	revoked     bool
+	// failStep makes the deployment fail in this step after one poll.
+	failStep string
 }
 
 const fakeToken = "teral_cli_testtoken"
@@ -127,6 +129,11 @@ func (f *fakeAPI) serve(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case f.statusCalls <= 1:
 			reply(deployment("building"))
+		case f.failStep != "":
+			d := deployment("failed")
+			d["environment"] = "preview"
+			d["error"] = map[string]any{"code": "unknown", "step": f.failStep, "message": "It broke."}
+			reply(d)
 		case f.statusCalls == 2:
 			reply(deployment("deploying"))
 		default:
@@ -294,6 +301,28 @@ func TestEndToEnd(t *testing.T) {
 	}
 	if r := run(t, "whoami"); r.code != 1 || !strings.Contains(r.err, "not signed in") {
 		t.Fatalf("whoami after logout: %+v", r)
+	}
+}
+
+// A failed deployment names the command that shows why, complete enough to
+// work in a directory that isn't linked to the deployment's environment.
+func TestFailedDeploymentHint(t *testing.T) {
+	for step, want := range map[string]string{
+		"building":  "`teral logs --build -d d_1`",
+		"deploying": "`teral logs -d d_1 -p acme -a api -e preview`",
+	} {
+		t.Run(step, func(t *testing.T) {
+			api := newFakeAPI(t)
+			api.failStep = step
+			t.Setenv("TERAL_CONFIG_DIR", t.TempDir())
+			t.Setenv("TERAL_API_URL", api.srv.URL)
+			t.Setenv("TERAL_API_KEY", fakeToken)
+			t.Chdir(t.TempDir())
+			r := run(t, "deployments", "get", "d_1", "--wait")
+			if r.code != 1 || !strings.Contains(r.err, "The deployment failed: It broke.") || !strings.Contains(r.err, want) {
+				t.Fatalf("want exit 1 and a hint with %s, got %+v", want, r)
+			}
+		})
 	}
 }
 
