@@ -96,6 +96,24 @@ Commands find the project, app, and environment in this order: flags,
 (`.teral/link.json`, found in this or any parent directory), then a prompt.
 The environment defaults to `production`.
 
+## Coding agents
+
+[`skills/teral`](skills/teral/SKILL.md) teaches coding agents such as Claude
+Code, Codex, and Cursor to deploy with the CLI, work out why a deployment
+failed, and leave production and secrets alone unless you ask:
+
+```sh
+npx skills add teraldev/cli
+```
+
+Or copy the `skills/teral` directory into your agent's skills directory, for
+example `~/.claude/skills/`.
+
+The agent acts with your CLI session and your permissions. For an agent that
+should only look, set `TERAL_API_KEY` to a key made with
+`teral keys create agent --preset read`. Such a key can still read variables
+that aren't stored with `--secret`.
+
 ## Configuration
 
 | Variable | Purpose |
