@@ -2,6 +2,20 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://teral.dev/schema/teral.json",
   "$defs": {
+    "Analytics": {
+      "properties": {
+        "goals": {
+          "items": {
+            "$ref": "#/$defs/Goal"
+          },
+          "type": "array",
+          "maxItems": 20,
+          "description": "Conversions the analytics dashboard counts, at most 20. Each goal is a custom event or a visit to a page."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
     "Build": {
       "properties": {
         "builder": {
@@ -79,6 +93,52 @@
       },
       "additionalProperties": false,
       "type": "object"
+    },
+    "Goal": {
+      "oneOf": [
+        {
+          "required": [
+            "event"
+          ],
+          "title": "event"
+        },
+        {
+          "required": [
+            "path"
+          ],
+          "title": "path"
+        }
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "description": "Name the dashboard shows for the goal, unique in the file."
+        },
+        "event": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "description": "Custom event that completes the goal, e.g. \"signup\" for teral(\"event\", \"signup\")."
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 512,
+          "minLength": 1,
+          "pattern": "^(/[^*?#]*|(/[^*?#]*)?/\\*)$",
+          "description": "Page whose visit completes the goal: an exact path such as \"/pricing\", or a prefix ending in \"/*\" such as \"/docs/*\".",
+          "examples": [
+            "/pricing",
+            "/docs/*"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "name"
+      ]
     },
     "Healthcheck": {
       "properties": {
@@ -167,6 +227,10 @@
     "deploy": {
       "$ref": "#/$defs/Deploy",
       "description": "How the container runs."
+    },
+    "analytics": {
+      "$ref": "#/$defs/Analytics",
+      "description": "Web analytics settings for the app. Applies to every environment."
     },
     "environments": {
       "additionalProperties": {
