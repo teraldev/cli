@@ -71,6 +71,7 @@ fails with the flag to pass.
 | `teral deploy` | Deploy from git (`--branch`, `--commit`), an image (`--image`), or an existing deployment (`--from`) |
 | `teral deployments list` / `get` / `promote` / `rollback` / `stop` / `start` | Operate deployments |
 | `teral logs [-f] [--build]` | Runtime or build logs, with `--since`, `--level`, `--grep` |
+| `teral analytics [--range 30d]` | Visitors, page views, top pages and referrers of the last 7, 30, or 90 days |
 | `teral env list` / `get` / `set` / `unset` / `pull` | Environment variables (`--secret` for write-only) |
 | `teral run -- <cmd>` | Run a local command with the app's variables |
 | `teral open` | Open the linked app in the dashboard |
