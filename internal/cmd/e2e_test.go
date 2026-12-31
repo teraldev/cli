@@ -32,6 +32,7 @@ type fakeAPI struct {
 	deployBody  map[string]any
 	vars        map[string]string
 	revoked     bool
+	analytics   map[string]any
 }
 
 const fakeToken = "teral_cli_testtoken"
@@ -150,6 +151,14 @@ func (f *fakeAPI) serve(w http.ResponseWriter, r *http.Request) {
 		data = append(data, map[string]any{"key": "STRIPE_KEY", "kind": "writeonly", "createdAt": 1})
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{"meta": map[string]string{"requestId": "r"}, "data": data, "pagination": map[string]any{"hasMore": false}})
+	case "/v1/analytics.getOverview":
+		f.analytics = body
+		if body["app"] == "off" {
+			reply(map[string]any{"enabled": false, "range": body["range"], "visitors": 0, "pageViews": 0,
+				"previous": map[string]any{"visitors": 0, "pageViews": 0}, "series": []any{}, "topPages": []any{}, "topReferrers": []any{}, "brokenLinks": 0})
+			return
+		}
+		reply(analyticsOverview)
 	case "/v1/cli.revokeSession":
 		f.revoked = true
 		reply(map[string]any{"sessionId": "clis_1"})

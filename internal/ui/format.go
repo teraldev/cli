@@ -3,6 +3,8 @@ package ui
 import (
 	"fmt"
 	"math"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -70,4 +72,59 @@ func ShortSHA(sha string) string {
 		return sha[:7]
 	}
 	return sha
+}
+
+// Number renders a count with thousands separators, e.g. "12,345".
+func Number(n int64) string {
+	digits := strconv.FormatInt(n, 10)
+	sign := ""
+	if n < 0 {
+		sign, digits = "-", digits[1:]
+	}
+	for i := len(digits) - 3; i > 0; i -= 3 {
+		digits = digits[:i] + "," + digits[i:]
+	}
+	return sign + digits
+}
+
+// sparkBars are the bar heights of a sparkline, lowest first.
+var sparkBars = []rune("▁▂▃▄▅▆▇█")
+
+// Sparkline renders values as a row of bars scaled to the largest value. Zero
+// gets the lowest bar and any other value at least the second, so a quiet
+// stretch stays distinguishable from an empty one. More than width values are
+// averaged in groups of neighbours so the line fits in width columns.
+func Sparkline(values []int64, width int) string {
+	points := resample(values, width)
+	var peak float64
+	for _, v := range points {
+		peak = max(peak, v)
+	}
+	var b strings.Builder
+	for _, v := range points {
+		level := 0
+		if v > 0 {
+			level = 1 + int(math.Round(v/peak*float64(len(sparkBars)-2)))
+		}
+		b.WriteRune(sparkBars[level])
+	}
+	return b.String()
+}
+
+// resample averages values in groups of neighbours so at most width remain.
+func resample(values []int64, width int) []float64 {
+	group := 1
+	if width > 0 && len(values) > width {
+		group = (len(values) + width - 1) / width
+	}
+	out := make([]float64, 0, (len(values)+group-1)/group)
+	for start := 0; start < len(values); start += group {
+		end := min(start+group, len(values))
+		var sum int64
+		for _, v := range values[start:end] {
+			sum += v
+		}
+		out = append(out, float64(sum)/float64(end-start))
+	}
+	return out
 }
