@@ -473,14 +473,10 @@ func (a *App) follow(ctx context.Context, c *client.Client, id string) (*api.Dep
 		case "failed":
 			spin.Stop()
 			msg := "The deployment failed."
-			hint := fmt.Sprintf("See the build output with `teral logs --build -d %s`.", id)
 			if dep.Error != nil && dep.Error.Message != "" {
 				msg = "The deployment failed: " + dep.Error.Message
-				if dep.Error.Step != "" && dep.Error.Step != "build" {
-					hint = fmt.Sprintf("See the runtime logs with `teral logs -d %s`.", id)
-				}
 			}
-			return dep, &UserError{Message: msg, Hint: hint}
+			return dep, &UserError{Message: msg, Hint: failureHint(dep)}
 		case "cancelled", "superseded", "skipped", "stopped":
 			spin.Stop()
 			return dep, &UserError{Message: fmt.Sprintf("The deployment was %s.", status)}
@@ -496,6 +492,16 @@ func (a *App) follow(ctx context.Context, c *client.Client, id string) (*api.Dep
 		case <-time.After(1500 * time.Millisecond):
 		}
 	}
+}
+
+// failureHint names the command that shows why a deployment failed. Runtime
+// logs need the whole target: the directory may be linked to another
+// environment, where the API doesn't find the deployment, or not at all.
+func failureHint(dep *api.Deployment) string {
+	if dep.Error != nil && dep.Error.Step != "" && dep.Error.Step != "building" {
+		return fmt.Sprintf("See the runtime logs with `teral logs -d %s -p %s -a %s -e %s`.", dep.Id, dep.Project, dep.App, dep.Environment)
+	}
+	return fmt.Sprintf("See the build output with `teral logs --build -d %s`.", dep.Id)
 }
 
 func (a *App) detachedHint(id string) error {
